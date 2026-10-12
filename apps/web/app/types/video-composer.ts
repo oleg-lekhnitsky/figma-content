@@ -103,6 +103,8 @@ export interface VideoComposerSettings {
   fps: 15 | 25 | 30 | 60
   safeArea: boolean
   exportMotionBlur: boolean
+  glassEffect: boolean
+  glassStrength: number
   backgroundType: 'solid' | 'gradient'
   backgroundColor: string
   backgroundGradientColor: string

@@ -25,6 +25,8 @@ const firstAccentEnabled = ref(true)
 const finalAccentEnabled = ref(true)
 type KickPattern = 'off' | 'accents' | 'four-floor' | 'eight-floor' | 'sixteen-floor'
 const kickPattern = ref<KickPattern>('off')
+type KickPhase = 'downbeat' | 'upbeat'
+const kickPhase = ref<KickPhase>('downbeat')
 const kickPatternOpen = ref(false)
 const kickPatternOptions: ReadonlyArray<{ value: KickPattern, label: string }> = [
   { value: 'off', label: 'Off' },
@@ -383,12 +385,27 @@ const soundEvents = computed(() => {
       }
     })
   }
-  const kickBeatsPerCycle = kickPatternBeatCounts[kickPattern.value]
-  if (kickBeatsPerCycle > 0) {
-    const cycleDuration = props.duration / cycleCount.value
-    const kickSpacing = cycleDuration / kickBeatsPerCycle
-    for (let time = 0, step = 0; time < props.duration - .001; time += kickSpacing, step += 1) {
-      events.push({ time, step, kind: 'kick', kickKind: 'rhythm' })
+  const kickBeatsPerTransition = kickPatternBeatCounts[kickPattern.value]
+  if (kickBeatsPerTransition > 0) {
+    const beatOffset = kickPhase.value === 'upbeat' ? .5 : 0
+    if (cueSchedule.value.windows.length) {
+      cueSchedule.value.windows.forEach((window, windowIndex) => {
+        for (let beat = 0; beat < kickBeatsPerTransition; beat += 1) {
+          const visualProgress = (beat + beatOffset) / kickBeatsPerTransition
+          const easedTime = visualProgress === 0 ? 0 : inverseEasedProgress(visualProgress, window.curve)
+          const time = window.start + window.duration * easedTime
+          if (time >= 0 && time < props.duration - .001) {
+            events.push({ time, step: windowIndex * kickBeatsPerTransition + beat, kind: 'kick', kickKind: 'rhythm' })
+          }
+        }
+      })
+    } else {
+      // Instant cuts have no motion window to subdivide, so retain a cycle-aligned rhythm.
+      const cycleDuration = props.duration / cycleCount.value
+      const kickSpacing = cycleDuration / kickBeatsPerTransition
+      for (let time = kickSpacing * beatOffset, step = 0; time < props.duration - .001; time += kickSpacing, step += 1) {
+        events.push({ time, step, kind: 'kick', kickKind: 'rhythm' })
+      }
     }
   }
   return events.sort((left, right) => left.time - right.time || Number(right.kind === 'transition') - Number(left.kind === 'transition'))
@@ -884,6 +901,13 @@ onBeforeUnmount(() => {
           </button>
         </template>
       </AppDropdownMenu>
+    </fieldset>
+    <fieldset v-if="enabled && kickPattern.endsWith('-floor')" class="video-sound-character">
+      <legend>Kick timing</legend>
+      <div class="video-choice-row" role="group" aria-label="Kick timing relative to transition">
+        <button type="button" :aria-pressed="kickPhase === 'downbeat'" @click="kickPhase = 'downbeat'">Downbeat</button>
+        <button type="button" :aria-pressed="kickPhase === 'upbeat'" @click="kickPhase = 'upbeat'">Upbeat</button>
+      </div>
     </fieldset>
     <fieldset v-if="enabled" class="video-sound-character">
       <legend>Mouse-wheel rhythm</legend>

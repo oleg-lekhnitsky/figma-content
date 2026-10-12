@@ -45,7 +45,7 @@ export interface VideoExportAudioSession {
 export type VideoExportAudioFactory = () => VideoExportAudioSession | undefined | Promise<VideoExportAudioSession | undefined>
 
 export const useVideoComposer = (assets: Ref<AssetMasonryItem[]>, boardTitle: Ref<string>, initialTemplateId='flicker-01', runtimeOptions:VideoComposerRuntimeOptions={}) => {
-  const settings = ref<VideoComposerSettings>({ templateId:initialTemplateId,format:'portrait',fit:'contain',transition:'fade',secondsPerSlide:6,showTitles:false,direction:'up',gap:40,tilt:0,scaleCenter:false,tiltMode:'off',easing:'glide',cornerRadius:0,distance:100,centerScale:1.4,fade:0,offsetX:0,offsetY:0,scaleFocus:'center',solo:false,visibleCount:6,planeSize:100,planeRotation:0,cycles:1,loop:true,staggerFrames:2,delayFrames:0,cycleDegrees:360,orbitRadius:280,perspective:140,rotationX:0,rotationY:0,rotationZ:0,reverse:false,spin:0,spread:0,staggerSeconds:.4,scaleStyle:'bloom',growFrom:'center',imageFit:'fit',flickerEffect:'off',flipMaterial:'lit',flipLightIntensity:100,lightX:-3,lightY:4,lightZ:5,flipRoughness:72,flipGridColumns:1,flipGridRows:1,flipGridGap:4,flipStagger:0,flickerPacing:'equal',scaleDirection:'forward',driftDirection:'up',scaleAmount:30,driftAmount:30,gridMoveDistance:300,gridStaggerCurve:'linear',gridLayout:'flat',gridTubeBend:'outside',gridTubeMotion:'continuous',gridTubeStepRotation:20,gridTubeEmphasisStyle:'stable',gridCameraZoom:100,gridTubeStagger:0,gridScatter:0,gridRotationVariance:0,gridScaleVariance:0,gridEmphasis:'none',gridEmphasisAmount:0,gridEmphasisCurve:'smooth',delaySeconds:0,fps:30,safeArea:false,exportMotionBlur:false,...defaultVideoBackground,globeMinScale:10,globeMaxScale:20,globeAxis:'y',globeMotion:'continuous',globeStops:8,globeShuffle:false,globeFaceCamera:true,globeShowBackfaces:true,globeFlipImage:false,storiesBigScale:115,storiesBigDrift:40,storiesThumbSize:85,storiesThumbAspect:'1:1',storiesContainerOpacity:40,storiesContainerBlur:60,storiesSelectorPad:5,storiesSelectorStroke:2,storiesDimAmount:20,swipeAlternating:true })
+  const settings = ref<VideoComposerSettings>({ templateId:initialTemplateId,format:'portrait',fit:'contain',transition:'fade',secondsPerSlide:6,showTitles:false,direction:'up',gap:40,tilt:0,scaleCenter:false,tiltMode:'off',easing:'glide',cornerRadius:0,distance:100,centerScale:1.4,fade:0,offsetX:0,offsetY:0,scaleFocus:'center',solo:false,visibleCount:6,planeSize:100,planeRotation:0,cycles:1,loop:true,staggerFrames:2,delayFrames:0,cycleDegrees:360,orbitRadius:280,perspective:140,rotationX:0,rotationY:0,rotationZ:0,reverse:false,spin:0,spread:0,staggerSeconds:.4,scaleStyle:'bloom',growFrom:'center',imageFit:'fit',flickerEffect:'off',flipMaterial:'lit',flipLightIntensity:100,lightX:-3,lightY:4,lightZ:5,flipRoughness:72,flipGridColumns:1,flipGridRows:1,flipGridGap:4,flipStagger:0,flickerPacing:'equal',scaleDirection:'forward',driftDirection:'up',scaleAmount:30,driftAmount:30,gridMoveDistance:300,gridStaggerCurve:'linear',gridLayout:'flat',gridTubeBend:'outside',gridTubeMotion:'continuous',gridTubeStepRotation:20,gridTubeEmphasisStyle:'stable',gridCameraZoom:100,gridTubeStagger:0,gridScatter:0,gridRotationVariance:0,gridScaleVariance:0,gridEmphasis:'none',gridEmphasisAmount:0,gridEmphasisCurve:'smooth',delaySeconds:0,fps:30,safeArea:false,exportMotionBlur:false,glassEffect:false,glassStrength:55,...defaultVideoBackground,globeMinScale:10,globeMaxScale:20,globeAxis:'y',globeMotion:'continuous',globeStops:8,globeShuffle:false,globeFaceCamera:true,globeShowBackfaces:true,globeFlipImage:false,storiesBigScale:115,storiesBigDrift:40,storiesThumbSize:85,storiesThumbAspect:'1:1',storiesContainerOpacity:40,storiesContainerBlur:60,storiesSelectorPad:5,storiesSelectorStroke:2,storiesDimAmount:20,swipeAlternating:true })
   Object.assign(settings.value,videoTemplates.find(item=>item.id===initialTemplateId)?.preset)
   settings.value.secondsPerSlide=normalizeVideoDuration(settings.value.secondsPerSlide)
   const canvas = shallowRef<HTMLCanvasElement>()
@@ -76,6 +76,11 @@ export const useVideoComposer = (assets: Ref<AssetMasonryItem[]>, boardTitle: Re
   let templateChangeRevision = 0
   let textureRefreshFrame = 0
   let threeRenderer: import('three').WebGLRenderer | undefined
+  let glassRenderTarget: import('three').WebGLRenderTarget | undefined
+  let glassMaterial: import('three').ShaderMaterial | undefined
+  let glassScene: import('three').Scene | undefined
+  let glassCamera: import('three').OrthographicCamera | undefined
+  let glassQuad: import('three').Mesh | undefined
 
   const disposeWebglMeshes = () => {
     gridWrapMeshes.forEach(mesh=>mesh.removeFromParent())
@@ -99,6 +104,10 @@ export const useVideoComposer = (assets: Ref<AssetMasonryItem[]>, boardTitle: Re
     threeRenderer.dispose()
     threeRenderer.forceContextLoss()
     threeRenderer=undefined
+    glassRenderTarget?.dispose();glassRenderTarget=undefined
+    glassMaterial?.dispose();glassMaterial=undefined
+    glassQuad?.geometry.dispose();glassQuad=undefined
+    glassScene=undefined;glassCamera=undefined
     disposeTextures()
   }
 
@@ -407,6 +416,53 @@ export const useVideoComposer = (assets: Ref<AssetMasonryItem[]>, boardTitle: Re
     const visibleContext=target.getContext('2d');if(!visibleContext)return
     visibleContext.clearRect(0,0,width,height);visibleContext.drawImage(frame,0,0);feedback.value=''
   }
+  const renderWebglComposition = (
+    THREE: typeof import('three'),
+    renderer: import('three').WebGLRenderer,
+    scene: import('three').Scene,
+    camera: import('three').Camera,
+    width: number,
+    height: number,
+  ) => {
+    if(!settings.value.glassEffect){renderer.setRenderTarget(null);renderer.render(scene,camera);return}
+    if(!glassRenderTarget){glassRenderTarget=new THREE.WebGLRenderTarget(width,height,{depthBuffer:true})}
+    else if(glassRenderTarget.width!==width||glassRenderTarget.height!==height)glassRenderTarget.setSize(width,height)
+    if(!glassMaterial){
+      glassMaterial=new THREE.ShaderMaterial({
+        uniforms:{composition:{value:glassRenderTarget.texture},strength:{value:0}},
+        vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position,1.0);}',
+        fragmentShader:`uniform sampler2D composition;
+          uniform float strength;
+          varying vec2 vUv;
+          void main(){
+            vec2 centered=vUv-vec2(0.5);
+            float radius=dot(centered,centered);
+            float edge=smoothstep(0.025,0.5,radius);
+            float compression=1.0-strength*edge*0.42;
+            vec2 lensUv=clamp(vec2(0.5)+centered*compression,vec2(0.001),vec2(0.999));
+            vec2 direction=normalize(centered+vec2(0.00001));
+            float fringe=strength*edge*0.006;
+            vec4 color=texture2D(composition,lensUv);
+            color.r=texture2D(composition,clamp(lensUv+direction*fringe,vec2(0.001),vec2(0.999))).r;
+            color.b=texture2D(composition,clamp(lensUv-direction*fringe,vec2(0.001),vec2(0.999))).b;
+            color.rgb+=strength*pow(edge,3.0)*0.055;
+            gl_FragColor=color;
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`,
+        depthTest:false,
+        depthWrite:false,
+      })
+      glassScene=new THREE.Scene()
+      glassCamera=new THREE.OrthographicCamera(-1,1,1,-1,0,1)
+      glassQuad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),glassMaterial)
+      glassScene.add(glassQuad)
+    }
+    glassMaterial.uniforms.composition!.value=glassRenderTarget.texture
+    glassMaterial.uniforms.strength!.value=Math.max(0,Math.min(1,settings.value.glassStrength/100))
+    renderer.setRenderTarget(glassRenderTarget);renderer.render(scene,camera)
+    renderer.setRenderTarget(null);renderer.render(glassScene!,glassCamera!)
+  }
   const drawTestFlip = async (time:number,revision:number) => {
     const target=canvas.value;if(!target||assets.value.length<2)return
     const templateId=template.value.id
@@ -477,7 +533,7 @@ export const useVideoComposer = (assets: Ref<AssetMasonryItem[]>, boardTitle: Re
       scene.add(group);meshes.push(makeFace(group,frontTexture,false),makeFace(group,backTexture,true))
     }))
     if(!isCurrent()||renderer!==threeRenderer)return
-    renderer.render(scene,camera);meshes.forEach(mesh=>{mesh.geometry.dispose();(mesh.material as import('three').Material).dispose()});feedback.value=''
+    renderWebglComposition(THREE,renderer,scene,camera,width,height);meshes.forEach(mesh=>{mesh.geometry.dispose();(mesh.material as import('three').Material).dispose()});feedback.value=''
   }
   const drawStories = async (time:number,revision:number) => {
     const target=canvas.value;if(!target||!assets.value.length)return
@@ -1289,7 +1345,7 @@ export const useVideoComposer = (assets: Ref<AssetMasonryItem[]>, boardTitle: Re
       camera.updateProjectionMatrix()
     }
     feedback.value=''
-    renderer.render(scene,camera)
+    renderWebglComposition(THREE,renderer,scene,camera,width,height)
 
   }
   const drawAt=async(time:number)=>{
@@ -1469,7 +1525,7 @@ export const useVideoComposer = (assets: Ref<AssetMasonryItem[]>, boardTitle: Re
     if(!Number.isFinite(value)||value<MIN_VIDEO_DURATION_SECONDS)settings.value.secondsPerSlide=MIN_VIDEO_DURATION_SECONDS
   })
   watch(
-    ()=>[settings.value.format,settings.value.fit,settings.value.transition,settings.value.secondsPerSlide,settings.value.showTitles,settings.value.direction,settings.value.gap,settings.value.tilt,settings.value.scaleCenter,settings.value.tiltMode,settings.value.easing,settings.value.cornerRadius,settings.value.distance,settings.value.centerScale,settings.value.fade,settings.value.offsetX,settings.value.offsetY,settings.value.scaleFocus,settings.value.solo,settings.value.visibleCount,settings.value.planeSize,settings.value.planeRotation,settings.value.cycles,settings.value.loop,settings.value.staggerFrames,settings.value.delayFrames,settings.value.cycleDegrees,settings.value.orbitRadius,settings.value.perspective,settings.value.rotationX,settings.value.rotationY,settings.value.rotationZ,settings.value.reverse,settings.value.spin,settings.value.spread,settings.value.staggerSeconds,settings.value.scaleStyle,settings.value.growFrom,settings.value.imageFit,settings.value.flickerEffect,settings.value.flipMaterial,settings.value.flipLightIntensity,settings.value.lightX,settings.value.lightY,settings.value.lightZ,settings.value.flipRoughness,settings.value.flickerPacing,settings.value.scaleDirection,settings.value.driftDirection,settings.value.scaleAmount,settings.value.driftAmount,settings.value.gridMoveDistance,settings.value.gridStaggerCurve,settings.value.gridLayout,settings.value.gridBuildUp,settings.value.gridTubeBend,settings.value.gridTubeMotion,settings.value.gridTubeStepRotation,settings.value.gridTubeEmphasisStyle,settings.value.gridCameraZoom,settings.value.gridTubeStagger,settings.value.gridScatter,settings.value.gridRotationVariance,settings.value.gridScaleVariance,settings.value.gridEmphasis,settings.value.gridEmphasisAmount,settings.value.delaySeconds,settings.value.backgroundType,settings.value.backgroundColor,settings.value.backgroundGradientColor,settings.value.backgroundGradientAngle,settings.value.globeMinScale,settings.value.globeMaxScale,settings.value.globeAxis,settings.value.globeMotion,settings.value.globeStops,settings.value.globeShuffle,settings.value.globeFaceCamera,settings.value.globeShowBackfaces,settings.value.globeFlipImage,settings.value.storiesBigScale,settings.value.storiesBigDrift,settings.value.storiesThumbSize,settings.value.storiesThumbAspect,settings.value.storiesContainerOpacity,settings.value.storiesContainerBlur,settings.value.storiesSelectorPad,settings.value.storiesSelectorStroke,settings.value.storiesDimAmount,settings.value.swipeAlternating],
+    ()=>[settings.value.format,settings.value.fit,settings.value.transition,settings.value.secondsPerSlide,settings.value.showTitles,settings.value.direction,settings.value.gap,settings.value.tilt,settings.value.scaleCenter,settings.value.tiltMode,settings.value.easing,settings.value.cornerRadius,settings.value.distance,settings.value.centerScale,settings.value.fade,settings.value.offsetX,settings.value.offsetY,settings.value.scaleFocus,settings.value.solo,settings.value.visibleCount,settings.value.planeSize,settings.value.planeRotation,settings.value.cycles,settings.value.loop,settings.value.staggerFrames,settings.value.delayFrames,settings.value.cycleDegrees,settings.value.orbitRadius,settings.value.perspective,settings.value.rotationX,settings.value.rotationY,settings.value.rotationZ,settings.value.reverse,settings.value.spin,settings.value.spread,settings.value.staggerSeconds,settings.value.scaleStyle,settings.value.growFrom,settings.value.imageFit,settings.value.flickerEffect,settings.value.flipMaterial,settings.value.flipLightIntensity,settings.value.lightX,settings.value.lightY,settings.value.lightZ,settings.value.flipRoughness,settings.value.flickerPacing,settings.value.scaleDirection,settings.value.driftDirection,settings.value.scaleAmount,settings.value.driftAmount,settings.value.gridMoveDistance,settings.value.gridStaggerCurve,settings.value.gridLayout,settings.value.gridBuildUp,settings.value.gridTubeBend,settings.value.gridTubeMotion,settings.value.gridTubeStepRotation,settings.value.gridTubeEmphasisStyle,settings.value.gridCameraZoom,settings.value.gridTubeStagger,settings.value.gridScatter,settings.value.gridRotationVariance,settings.value.gridScaleVariance,settings.value.gridEmphasis,settings.value.gridEmphasisAmount,settings.value.delaySeconds,settings.value.glassEffect,settings.value.glassStrength,settings.value.backgroundType,settings.value.backgroundColor,settings.value.backgroundGradientColor,settings.value.backgroundGradientAngle,settings.value.globeMinScale,settings.value.globeMaxScale,settings.value.globeAxis,settings.value.globeMotion,settings.value.globeStops,settings.value.globeShuffle,settings.value.globeFaceCamera,settings.value.globeShowBackfaces,settings.value.globeFlipImage,settings.value.storiesBigScale,settings.value.storiesBigDrift,settings.value.storiesThumbSize,settings.value.storiesThumbAspect,settings.value.storiesContainerOpacity,settings.value.storiesContainerBlur,settings.value.storiesSelectorPad,settings.value.storiesSelectorStroke,settings.value.storiesDimAmount,settings.value.swipeAlternating],
     ()=>{if(!playing.value)void nextTick(()=>drawAt(progress.value))}
   )
   watch(()=>settings.value.gridEmphasisCurve,()=>{if(!playing.value)void nextTick(()=>drawAt(progress.value))})
