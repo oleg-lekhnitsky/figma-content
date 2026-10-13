@@ -133,8 +133,8 @@ onBeforeUnmount(() => clearTimeout(typeaheadTimer))
   background: transparent;
   font-size: var(--font-size-control);
   line-height: 1.25;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow-wrap: normal;
   text-align: start;
   opacity: 1;
 }
