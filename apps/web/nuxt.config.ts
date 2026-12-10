@@ -1,7 +1,7 @@
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: true },
-  modules: ['@nuxt/image', '@nuxt/eslint'],
+  modules: ['@nuxt/image', '@nuxt/eslint', '@ui-sdk/vue'],
   css: [
     '~/assets/css/global.css',
     // Shared drawer controls used by Filters, View, and settings panels.

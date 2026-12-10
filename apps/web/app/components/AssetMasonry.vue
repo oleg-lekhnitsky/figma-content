@@ -516,4 +516,26 @@ onBeforeUnmount(() => {
 @media(max-width:520px){.asset-masonry.custom-view:not(.column-layout){grid-template-columns:repeat(clamp(1,calc(2 + var(--board-column-offset,0)),4),minmax(0,1fr))}}
 @media(hover:none),(pointer:coarse){.selection-control.selection-control{opacity:1}.asset-card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.asset-card :is(input,textarea,[contenteditable="true"]){-webkit-user-select:text;user-select:text}.preview,.preview *{-webkit-touch-callout:none}.preview :is(img,video),.preview :deep(.asset-media-picture img){-webkit-user-drag:none}.asset-card:is(.has-quick-actions,:focus-within) .card-quick-actions{visibility:visible;transform:translate(-50%,0) scale(1);pointer-events:auto}.asset-card.can-add:not(.has-quick-actions):not(:focus-within) .card-quick-actions>:not(.card-add-button){display:none}.figma-button,.card-approval-toggle,.card-add-button{width:44px;min-width:44px;min-height:44px}.preview-actions{opacity:1;transform:none;pointer-events:auto}.touch-reorder-handle{display:grid}.preview-link,.preview-link:hover,.preview-link:active,.preview-link:focus{opacity:1}.preview :is(img,video){filter:none}}
 @media(prefers-reduced-motion:reduce){.asset-masonry{transition:none}.asset-masonry.is-arranging .asset-card .preview{animation:none}.asset-card{opacity:1;transform:none;transition:none}.asset-masonry:is(.cards-hidden,.cards-leaving) .asset-card{visibility:hidden}.preview :is(img,video),.preview :deep(.asset-media-picture img){opacity:1;transform:none;transition:none}.figma-button,.card-approval-toggle,.card-add-button{transition-duration:.01ms}.preview-actions{transition:none}.figma-button:active,.card-approval-toggle:active,.card-add-button:active{scale:1}}
+
+@supports (corner-shape: squircle) {
+  .preview,
+  .asset-masonry.custom-view .preview,
+  .asset-masonry.custom-view.hide-text.is-masonry {
+    border-radius: calc(var(--board-radius, var(--radius)) * var(--squircle-radius-compensation));
+    corner-shape: squircle;
+    clip-path: none;
+  }
+
+  .asset-masonry.column-layout .preview :is(img, video),
+  .asset-masonry.column-layout .preview :deep(.asset-media-picture img) {
+    border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+    corner-shape: squircle;
+  }
+
+  @media (max-width: 520px) {
+    .preview {
+      border-radius: calc(var(--board-radius, var(--radius-mobile)) * var(--squircle-radius-compensation));
+    }
+  }
+}
 </style>

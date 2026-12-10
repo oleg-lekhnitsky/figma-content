@@ -440,4 +440,39 @@ const clear = () => {
   .app-calendar { padding: var(--filter-sheet-inline-padding-mobile); }
   .app-calendar-nav button { min-height: var(--range-control-height-mobile); height: var(--range-control-height-mobile); }
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.app-date-picker-trigger {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.app-date-picker--field .app-date-picker-trigger {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+.app-calendar {
+  border-radius: calc(var(--popover-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.app-calendar-nav button,
+.app-calendar-grid button,
+.app-calendar-month-grid button {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.app-calendar-month-grid button {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.app-calendar-footer button {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+}
 </style>

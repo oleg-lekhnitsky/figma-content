@@ -733,7 +733,7 @@ margin-top: calc(var(--filter-overlay-padding) * -.15);
   margin: 0;
 }
 
-.selection-panel--filter-overlay .filter-option-group > .filter-overlay-title + p {
+.selection-panel--filter-overlay .filter-option-group > .filter-overlay-title + p:not(.filter-option-label) {
   margin-block-start: calc(var(--space) * -1.25);
 }
 
@@ -1542,3 +1542,187 @@ button.panel-dropdown-trigger:focus-visible {
   background: transparent;
 }
 .app-person-composer > * { min-width: 0; }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.asset-filter-controls > .filter-sheet-content > label > input,
+.filter-dropdown-trigger.filter-dropdown-trigger {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.asset-filter-controls > .filter-sheet-content > .date-field > .app-popover .app-date-picker-trigger {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.filter-count {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.selection-panel.selection-panel--bare:not(.selection-panel--filter-overlay) > .mobile-control-blur {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.selection-panel.selection-panel--bare:not(.selection-panel--filter-overlay) > .mobile-control-blur::before {
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+
+.selection-panel.selection-panel--bare:not(.selection-panel--filter-overlay) > .mobile-control-blur > button {
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+
+.selection-panel:not(.selection-panel--filter-overlay) > .filter-panel-toggle:has(+ .filter-clear-compact) {
+  border-radius: var(--filter-pill-radius) 0 0 var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.selection-panel:not(.selection-panel--filter-overlay) > .filter-clear-compact {
+  border-radius: 0 var(--filter-pill-radius) var(--filter-pill-radius) 0;
+  corner-shape: round;
+}
+
+.selection-panel.selection-panel--filter-overlay {
+  border-radius: 0 !important;
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .asset-filter-controls {
+  border-radius: calc(var(--filter-overlay-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+@media (min-width: 521px) {
+.selection-panel--filter-overlay .asset-filter-controls--expanded {
+  border-radius: 0;
+  corner-shape: round;
+}
+.selection-panel--filter-overlay .asset-filter-controls--expanded .filter-sheet-content {
+  border-radius: calc(var(--filter-scroll-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+  clip-path: none;
+}
+.selection-panel--filter-overlay .asset-filter-controls--expanded .filter-sheet-content > :is(.filter-overlay-title, .filter-option-group, .submitter-stack, .board-settings-intro, .board-settings-actions),
+  .selection-panel--filter-overlay .asset-filter-controls--expanded .portfolio-settings > :is(.filter-option-group, .board-settings-actions),
+  .selection-panel--filter-overlay .asset-filter-controls--expanded > .filter-actions.is-visible,
+  .filter-actions--standalone.is-visible {
+  border-radius: calc(var(--filter-overlay-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
+
+.selection-panel--filter-overlay .board-filter-cue {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .board-filter-cue-avatar {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .shared-editable-title-input {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay :is(.filter-option-list, .video-choice-row) > button,
+.selection-panel--filter-overlay .video-toggle {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .filter-option-list--segmented {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .filter-option-list--segmented > button {
+  border-radius: calc(var(--filter-pill-radius) - 4px);
+  corner-shape: round;
+}
+
+:is(.panel-secondary-action, .video-reset) {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+.selection-panel--filter-overlay .panel-choice-list > button {
+  border-radius: calc(var(--panel-choice-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.panel-field {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+.panel-primary-action {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+.selection-panel--filter-overlay .asset-filter-controls :is(.submitter-avatar, .submitter-more) {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .asset-filter-controls .submitter-more {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .asset-filter-controls .submitter-avatar > img {
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+
+.selection-panel--filter-overlay .filter-date-range input {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .asset-filter-controls > .filter-sheet-content > label,
+.selection-panel--filter-overlay .asset-filter-controls > .filter-sheet-content > .filter-dropdown-trigger {
+  border-radius: 0 !important;
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .asset-filter-controls > .filter-sheet-content > label > input,
+.selection-panel--filter-overlay .asset-filter-controls > .filter-sheet-content > label > select,
+.selection-panel--filter-overlay .asset-filter-controls > .filter-sheet-content > .filter-dropdown-trigger {
+  border-radius: 0 !important;
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .asset-filter-controls > .filter-sheet-content > .date-field:not(.app-date-picker--field) > .app-popover .app-date-picker-trigger {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.selection-panel--filter-overlay .filter-date-range > .app-date-picker--field > .app-popover .app-date-picker-trigger {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+.selection-panel--filter-overlay > .filter-panel-toggle.is-expanded {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+@media (max-width: 520px) {
+.selection-panel--filter-overlay .asset-filter-controls {
+  border-radius: calc(calc(var(--radius-mobile) * 2) * var(--squircle-radius-compensation)) calc(calc(var(--radius-mobile) * 2) * var(--squircle-radius-compensation)) 0 0;
+  corner-shape: squircle;
+}
+.selection-panel--filter-overlay .filter-sheet-handle > span {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+.filter-actions.filter-actions--standalone.is-visible {
+  border-radius: calc(var(--filter-overlay-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
+}

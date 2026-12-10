@@ -2,7 +2,10 @@
   "name": "content-library",
   "private": true,
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "npm run dev --workspace=@content-library/web",
     "build": "npm run build --workspaces --if-present",
@@ -10,5 +13,10 @@
     "lint": "npm run lint --workspaces --if-present",
     "test": "npm run test --workspaces --if-present"
   },
-  "engines": { "node": ">=20.11" }
+  "engines": {
+    "node": ">=20.11"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
+  }
 }

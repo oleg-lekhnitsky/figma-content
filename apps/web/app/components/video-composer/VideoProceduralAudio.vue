@@ -1,14 +1,16 @@
 <script setup lang="ts">
+import { inverseEasedProgress, videoCueSchedule } from '~/utils/video-timeline'
+import { createVideoSoundEngine } from '~/utils/video-sound-engine'
+import { createVideoAudioExportSession } from '~/utils/video-audio-export'
 import { MoreH } from 'reicon-vue'
 import type { VideoComposerSettings, VideoTemplate } from '~/types/video-composer'
-import type { VideoExportAudioSession } from '~/composables/useVideoComposer'
-import type { GeneratedSound, GeneratedSoundLayer, RecipeLayer, RecipeSound, SavedRecipeSoundId, SoundId, SoundPreset, SoundRecipe, SoundWave } from '~/types/video-sound'
+import type { GeneratedSound, RecipeLayer, RecipeSound, SavedRecipeSoundId, SoundId, SoundPreset, SoundRecipe, SoundWave } from '~/types/video-sound'
 import AppDropdownMenu from '~/components/AppDropdownMenu.vue'
 import VideoRangeInput from '~/components/video-composer/VideoRangeInput.vue'
 import VideoSoundAdvanced from '~/components/video-composer/VideoSoundAdvanced.vue'
 import { requestVideoAudioPlayback, resumeVideoAudioContext } from '~/utils/video-audio-playback'
 import { createVideoAccentEvents, type VideoMainSoundKind as MainSoundKind, type VideoKickKind, type VideoSoundEvent as SoundEvent } from '~/utils/video-accent-events'
-import { generatedSoundLayers, isSavedSoundPreset } from '~/utils/video-sound-parameters'
+import { isSavedSoundPreset } from '~/utils/video-sound-parameters'
 
 const props = defineProps<{
   settings: VideoComposerSettings
@@ -164,144 +166,7 @@ const updateSound = (updated: SoundPreset) => {
 const clamp = (value: number, minimum: number, maximum: number) => Math.min(maximum, Math.max(minimum, value))
 const cycleCount = computed(() => Math.max(.01, props.settings.cycles))
 const cycleLabel = computed(() => Number(cycleCount.value.toFixed(2)).toString())
-const easingCurves: Record<VideoComposerSettings['easing'], readonly [number, number, number, number]> = {
-  flow: [.2, 0, .2, 1],
-  glide: [.33, 0, 0, 1],
-  linear: [0, 0, 1, 1],
-  ease: [.25, .1, .25, 1],
-  sweep: [.86, .14, .14, .86],
-  smooth: [.76, 0, .24, 1],
-}
-const cubicBezierProgress = (progress: number, [x1, y1, x2, y2]: readonly [number, number, number, number]) => {
-  if (progress <= 0 || progress >= 1 || (x1 === y1 && x2 === y2)) return progress
-  const sample = (time: number, first: number, second: number) => ((1 - 3 * second + 3 * first) * time + (3 * second - 6 * first)) * time * time + 3 * first * time
-  let low = 0
-  let high = 1
-  let time = progress
-  for (let iteration = 0; iteration < 20; iteration += 1) {
-    time = (low + high) / 2
-    if (sample(time, x1, x2) < progress) low = time
-    else high = time
-  }
-  return sample(time, y1, y2)
-}
-const inverseEasedProgress = (target: number, curve: readonly [number, number, number, number]) => {
-  let low = 0
-  let high = 1
-  for (let iteration = 0; iteration < 24; iteration += 1) {
-    const midpoint = (low + high) / 2
-    if (cubicBezierProgress(midpoint, curve) < target) low = midpoint
-    else high = midpoint
-  }
-  return (low + high) / 2
-}
-const motionCurve = computed(() => {
-  const collection = props.template.collection
-  if (collection === 'grid' || collection === 'test') return easingCurves[props.settings.easing]
-  if (collection === 'flicker' && props.settings.flickerEffect === 'flip') return easingCurves[props.settings.easing]
-  return props.template.bezier ?? easingCurves[props.settings.easing]
-})
-type MotionWindow = {
-  start: number
-  duration: number
-  curve: readonly [number, number, number, number]
-}
-const cueSchedule = computed(() => {
-  const assetCount = Math.max(1, props.assetCount)
-  const visibleCount = Math.max(1, Math.round(props.settings.visibleCount))
-  const duration = Math.max(.12, props.settings.secondsPerSlide)
-  const cycles = cycleCount.value
-  const collection = props.template.collection
-  const timelineDuration = Math.max(.12, props.duration)
-  const times: number[] = []
-  const windows: MotionWindow[] = []
-  let spacing = duration
-  const add = (time: number) => {
-    if (time > .001 && time < timelineDuration - .001 && times.length < 1200) times.push(time)
-  }
-  const repeat = (first: number, span: number) => {
-    spacing = Math.max(.001, span)
-    for (let time = first; time < timelineDuration - .001 && times.length < 1200; time += spacing) add(time)
-  }
-  const addMotion = (start: number, motionDuration: number, curve = motionCurve.value) => {
-    if (start < timelineDuration - .001 && windows.length < 1200) windows.push({ start, duration: motionDuration, curve })
-    add(start + motionDuration * inverseEasedProgress(.995, curve))
-  }
-  const repeatMotion = (first: number, span: number, motionDuration: number, curve = motionCurve.value) => {
-    spacing = Math.max(.001, span)
-    for (let start = first; start < timelineDuration - .001 && windows.length < 1200; start += spacing) addMotion(start, motionDuration, curve)
-  }
-
-  if (collection === 'flicker') {
-    const count = Math.min(30, visibleCount)
-    const slotDuration = duration / count
-    const delay = Math.min(slotDuration * .95, Math.max(0, props.settings.delaySeconds))
-    const activeRatio = (slotDuration - delay) / slotDuration
-    spacing = slotDuration
-    if (props.settings.flickerPacing === 'eased') {
-      const boundaries = Array.from({ length: count + 1 }, (_, index) => inverseEasedProgress(index / count, motionCurve.value))
-      const cycleTotal = Math.max(1, Math.ceil(timelineDuration / duration))
-      for (let cycle = 0; cycle < cycleTotal; cycle += 1) {
-        for (let index = 0; index < count; index += 1) {
-          const start = (boundaries[index] ?? 0) * duration
-          const end = (boundaries[index + 1] ?? 1) * duration
-          if (props.settings.flickerEffect === 'off') add(cycle * duration + start)
-          else addMotion(cycle * duration + start, (end - start) * activeRatio)
-        }
-      }
-    } else if (props.settings.flickerEffect === 'off') repeat(slotDuration, slotDuration)
-    else repeatMotion(0, slotDuration, slotDuration - delay)
-  } else if (collection === 'test') {
-    const count = Math.min(30, visibleCount, Math.max(2, assetCount))
-    const slotDuration = duration / count
-    const delay = Math.min(slotDuration * .95, Math.max(0, props.settings.delaySeconds))
-    const activeDuration = Math.max(.001, slotDuration - delay)
-    const gridCount = Math.max(1, Math.round(props.settings.flipGridColumns) * Math.round(props.settings.flipGridRows))
-    const lastCellDelay = Math.max(0, gridCount - 1) * Math.max(0, props.settings.flipStagger)
-    repeatMotion(0, slotDuration, lastCellDelay + activeDuration)
-  } else if (collection === 'stories') {
-    const count = Math.min(12, Math.max(3, visibleCount))
-    const slotDuration = duration / count
-    const delay = Math.min(slotDuration * .95, Math.max(0, props.settings.delaySeconds))
-    const activeDuration = slotDuration - delay
-    repeatMotion(delay, slotDuration, activeDuration)
-  } else if (collection === 'carousel') {
-    const activeDuration = duration / cycles
-    repeatMotion(Math.max(0, props.settings.delayFrames) / 30, activeDuration, activeDuration)
-  } else if (collection === 'carousel-3d') {
-    repeatMotion(Math.max(0, props.settings.delayFrames) / 30, duration, duration)
-  } else if (collection === 'orbit') {
-    const activeDuration = duration / (cycles * visibleCount)
-    repeatMotion(0, activeDuration + Math.max(0, props.settings.delaySeconds), activeDuration)
-  } else if (collection === 'globe' && props.settings.globeMotion === 'stepped') {
-    const stopCount = Math.max(1, Math.min(visibleCount, Math.round(props.settings.globeStops)))
-    const stepCount = Math.max(1, Math.round(cycles * stopCount))
-    const transitionDuration = duration / stepCount
-    const delay = Math.max(0, props.settings.delaySeconds)
-    repeatMotion(delay, transitionDuration + delay, transitionDuration)
-  } else if (collection === 'globe') {
-    repeatMotion(Math.max(0, props.settings.delaySeconds), duration, duration)
-  } else if (collection === 'swipe-depth') {
-    const activeDuration = duration / (visibleCount * cycles)
-    repeatMotion(Math.max(0, props.settings.delayFrames) / 30, activeDuration, activeDuration)
-  } else if (collection === 'scale') {
-    const count = Math.max(1, Math.min(20, Math.floor(visibleCount)))
-    const stagger = Math.max(.02, props.settings.staggerSeconds)
-    const transitionDuration = Math.min(duration, Math.max(1, count - 1) * stagger)
-    repeatMotion(0, stagger, transitionDuration)
-  } else if (collection === 'grid') {
-    const delay = props.settings.gridLayout === 'tube' && props.settings.gridTubeMotion === 'continuous'
-      ? 0
-      : Math.max(0, props.settings.delaySeconds)
-    repeatMotion(0, duration + delay, duration)
-  } else if (props.settings.transition === 'cut') {
-    repeat(duration, duration)
-  } else {
-    repeatMotion(duration * .78, duration, duration * .22, easingCurves.linear)
-  }
-
-  return { times: times.sort((left, right) => left - right), windows, spacing }
-})
+const cueSchedule = computed(() => videoCueSchedule(props.settings, props.template, props.assetCount))
 const stepDuration = computed(() => cueSchedule.value.spacing)
 
 const randomBetween = (minimum: number, maximum: number) => minimum + Math.random() * (maximum - minimum)
@@ -432,162 +297,7 @@ const resume = async () => {
   if (enabled.value) await ensureContext()
 }
 
-const toneFor = (step: number, selectedSound: GeneratedSoundLayer, kind: MainSoundKind, outputVolume = volume.value) => {
-  const collection = props.template.collection
-  const baseFrequency = {
-    flicker: 270,
-    stories: 190,
-    grid: 125,
-    orbit: 150,
-    globe: 135,
-    scale: 220,
-    'carousel-3d': 165,
-    'swipe-depth': 175,
-    carousel: 205,
-    test: 240,
-  }[collection ?? 'carousel'] ?? 205
-  const intervals = [0, 3, 7, 10]
-  const pitchScale = kind === 'transition' ? .84 : 1
-  const gainScale = kind === 'transition' ? .32 : 1
-  const durationScale = kind === 'transition' ? .55 : 1
-  const frequency = baseFrequency * selectedSound.frequency * pitchScale * 2 ** ((intervals[step % intervals.length] ?? 0) / 12)
-  const rising = ['up', 'right'].includes(props.settings.direction) !== props.settings.reverse
-  const motion = Math.max(
-    Math.abs(props.settings.driftAmount) / 200,
-    Math.abs(props.settings.scaleAmount) / 100,
-    Math.abs(props.settings.tilt) / 100,
-    Math.abs(props.settings.distance) / 1000,
-  )
-  return {
-    startFrequency: rising ? frequency / selectedSound.sweep : frequency * selectedSound.sweep,
-    endFrequency: rising ? frequency * selectedSound.sweep : frequency / selectedSound.sweep,
-    duration: clamp(stepDuration.value * .18 * selectedSound.duration * durationScale, .025, .24),
-    gain: outputVolume / 100 * (.18 + clamp(motion, 0, 1) * .1) * selectedSound.gain * gainScale,
-    wave: selectedSound.wave,
-    filter: selectedSound.filter,
-    resonance: selectedSound.resonance,
-    pan: props.settings.direction === 'left' ? -.35 : props.settings.direction === 'right' ? .35 : 0,
-  } as const
-}
-
-const playRecipe = (audio: AudioContext, recipe: SoundRecipe, kind: MainSoundKind, destination: AudioNode = audio.destination, when = audio.currentTime, outputVolume = volume.value) => {
-  const now = when
-  const pan = props.settings.direction === 'left' ? -.35 : props.settings.direction === 'right' ? .35 : 0
-  const layers = 'layers' in recipe ? recipe.layers : [recipe]
-  const gainScale = kind === 'transition' ? .32 : 1
-  const pitchScale = kind === 'transition' ? .84 : 1
-
-  for (const layer of layers) {
-    const envelope = audio.createGain()
-    const panner = audio.createStereoPanner()
-    const start = now + (layer.delay ?? 0)
-    const attackEnd = start + layer.envelope.attack
-    const decayEnd = attackEnd + layer.envelope.decay
-    const releaseEnd = decayEnd + layer.envelope.release
-    const peakGain = layer.gain * outputVolume / 100 * gainScale
-    const sustainGain = peakGain * layer.envelope.sustain
-    let source: AudioScheduledSourceNode
-
-    if (layer.source.type === 'noise') {
-      const noise = audio.createBufferSource()
-      const sampleCount = Math.max(1, Math.ceil(audio.sampleRate * (releaseEnd - start + .01)))
-      const buffer = audio.createBuffer(1, sampleCount, audio.sampleRate)
-      const samples = buffer.getChannelData(0)
-      for (let index = 0; index < samples.length; index += 1) samples[index] = Math.random() * 2 - 1
-      noise.buffer = buffer
-      source = noise
-    } else {
-      const oscillator = audio.createOscillator()
-      const frequency = layer.source.frequency
-      oscillator.type = layer.source.type
-      if (typeof frequency === 'number') {
-        oscillator.frequency.setValueAtTime(frequency * pitchScale, start)
-      } else {
-        oscillator.frequency.setValueAtTime(frequency.start * pitchScale, start)
-        oscillator.frequency.exponentialRampToValueAtTime(frequency.end * pitchScale, releaseEnd)
-      }
-      source = oscillator
-    }
-
-    panner.pan.value = pan
-    envelope.gain.setValueAtTime(0, start)
-    if (layer.envelope.attack > 0) envelope.gain.linearRampToValueAtTime(peakGain, attackEnd)
-    else envelope.gain.setValueAtTime(peakGain, start)
-    if (layer.envelope.decay > 0) envelope.gain.linearRampToValueAtTime(sustainGain, decayEnd)
-    else envelope.gain.setValueAtTime(sustainGain, decayEnd)
-    envelope.gain.linearRampToValueAtTime(0, releaseEnd)
-
-    if (layer.filter) {
-      const filter = audio.createBiquadFilter()
-      filter.type = layer.filter.type
-      filter.frequency.setValueAtTime(layer.filter.frequency * pitchScale, start)
-      filter.Q.setValueAtTime(layer.filter.Q, start)
-      source.connect(filter).connect(envelope)
-    } else {
-      source.connect(envelope)
-    }
-    envelope.connect(panner).connect(destination)
-    source.start(start)
-    source.stop(releaseEnd + .01)
-  }
-}
-
-const playKick = (audio: AudioContext, kind: VideoKickKind, destination: AudioNode = audio.destination, when = audio.currentTime, outputVolume = volume.value) => {
-  const now = when
-  const duration = kind === 'start' ? .18 : kind === 'rhythm' ? .2 : .22
-  const oscillator = audio.createOscillator()
-  const filter = audio.createBiquadFilter()
-  const envelope = audio.createGain()
-  const panner = audio.createStereoPanner()
-  const peakGain = outputVolume / 100 * (kind === 'start' ? .52 : kind === 'rhythm' ? .62 : .68)
-
-  oscillator.type = 'sine'
-  oscillator.frequency.setValueAtTime(kind === 'start' ? 96 : kind === 'rhythm' ? 104 : 110, now)
-  oscillator.frequency.exponentialRampToValueAtTime(48, now + duration)
-  filter.type = 'lowpass'
-  filter.frequency.setValueAtTime(240, now)
-  filter.Q.setValueAtTime(.7, now)
-  envelope.gain.setValueAtTime(Math.max(.0001, peakGain), now)
-  envelope.gain.exponentialRampToValueAtTime(.0001, now + duration)
-  panner.pan.value = props.settings.direction === 'left' ? -.12 : props.settings.direction === 'right' ? .12 : 0
-
-  oscillator.connect(filter).connect(envelope).connect(panner).connect(destination)
-  oscillator.start(now)
-  oscillator.stop(now + duration + .01)
-}
-
-const scheduleGeneratedTone = (audio: AudioContext, step: number, selectedSound: GeneratedSoundLayer, kind: MainSoundKind, destination: AudioNode = audio.destination, when = audio.currentTime, outputVolume = volume.value) => {
-  const tone = toneFor(step, selectedSound, kind, outputVolume)
-  const oscillator = audio.createOscillator()
-  const filter = audio.createBiquadFilter()
-  const envelope = audio.createGain()
-  const panner = audio.createStereoPanner()
-
-  oscillator.type = tone.wave
-  oscillator.frequency.setValueAtTime(Math.max(20, tone.startFrequency), when)
-  oscillator.frequency.exponentialRampToValueAtTime(Math.max(20, tone.endFrequency), when + tone.duration)
-  filter.type = 'lowpass'
-  filter.frequency.setValueAtTime(tone.filter + Math.min(2200, Math.abs(props.settings.fade) * 22), when)
-  filter.Q.value = tone.resonance
-  envelope.gain.setValueAtTime(.0001, when)
-  envelope.gain.exponentialRampToValueAtTime(Math.max(.0001, tone.gain), when + .008)
-  envelope.gain.exponentialRampToValueAtTime(.0001, when + tone.duration)
-  panner.pan.value = tone.pan
-
-  oscillator.connect(filter).connect(envelope).connect(panner).connect(destination)
-  oscillator.start(when)
-  oscillator.stop(when + tone.duration + .01)
-}
-
-const scheduleMainTone = (audio: AudioContext, selectedSound: RecipeSound | GeneratedSound, step: number, kind: MainSoundKind, destination: AudioNode = audio.destination, when = audio.currentTime, outputVolume = volume.value) => {
-  if (selectedSound.kind === 'recipe') {
-    playRecipe(audio, selectedSound.recipe, kind, destination, when, outputVolume)
-  } else {
-    for (const layer of generatedSoundLayers(selectedSound)) {
-      scheduleGeneratedTone(audio, step, layer, kind, destination, when, outputVolume)
-    }
-  }
-}
+const { playKick, scheduleMainTone } = createVideoSoundEngine(() => ({ settings: props.settings, template: props.template, stepDuration: stepDuration.value, volume: volume.value }))
 
 const playTone = async (step: number, audition = false, kind: MainSoundKind = 'settle') => {
   if (!enabled.value || (!props.playing && !audition)) return
@@ -744,45 +454,13 @@ const deleteSound = (customSound: RecipeSound | GeneratedSound) => {
   restoreSoundFocus(nextSound.id, scrollTop)
 }
 
-const createExportSession = async (): Promise<VideoExportAudioSession | undefined> => {
+const createExportSession = () => {
   if (!enabled.value) return undefined
-  const audio = new AudioContext()
-  const destination = audio.createMediaStreamDestination()
-  await resumeVideoAudioContext(audio)
-  const selectedSound = sound.value
-  const outputVolume = volume.value
-  const events = soundEvents.value.map(event => ({ ...event }))
-  let started = false
-  let startTime = 0
-  let nextEvent = 0
-
-  const scheduleThrough = (progress: number) => {
-    if (!started) return
-    while (nextEvent < events.length && (events[nextEvent]?.time ?? Number.POSITIVE_INFINITY) <= progress) {
-      const event = events[nextEvent]
-      nextEvent += 1
-      if (!event) continue
-      const when = Math.max(audio.currentTime + .002, startTime + event.time)
-      if (event.kind === 'kick') playKick(audio, event.kickKind, destination, when, outputVolume)
-      else scheduleMainTone(audio, selectedSound, event.step, event.kind, destination, when, outputVolume)
-    }
-  }
-
-  return {
-    stream: destination.stream,
-    tailDurationMs: 240,
-    start: () => {
-      if (started) return
-      started = true
-      startTime = audio.currentTime + .015
-      scheduleThrough(.25)
-    },
-    advance: progress => scheduleThrough(progress + .25),
-    dispose: async () => {
-      destination.stream.getTracks().forEach(track => track.stop())
-      if (audio.state !== 'closed') await audio.close()
-    },
-  }
+  return createVideoAudioExportSession({
+    settings: { ...props.settings }, template: props.template, stepDuration: stepDuration.value,
+    volume: volume.value, sound: JSON.parse(JSON.stringify(sound.value)) as SoundPreset,
+    events: soundEvents.value.map(event => ({ ...event })),
+  })
 }
 
 defineExpose({ createExportSession, resume })
@@ -1047,5 +725,29 @@ onBeforeUnmount(() => {
   color: var(--video-text-muted);
   font-size: var(--video-type-caption);
   line-height: 1.3;
+}
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.video-sound-options {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.video-sound-options::-webkit-scrollbar-thumb {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.video-sound-option {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+.video-sound-glyph i {
+  border-radius: 999px;
+  corner-shape: round;
+}
 }
 </style>

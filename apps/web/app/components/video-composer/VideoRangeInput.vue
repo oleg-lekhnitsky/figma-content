@@ -150,4 +150,34 @@ const style = computed<CSSProperties>(() => ({
     opacity: 1
   }
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.video-range-input {
+  border-radius: calc(calc(var(--radius)*1.5) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.video-range-input::-webkit-slider-thumb {
+  border-radius: calc(1px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.video-range-input::-moz-range-thumb {
+  border-radius: calc(1px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+@media (hover: none), (pointer: coarse) {
+.video-range-input::-webkit-slider-thumb {
+  border-radius: calc(14px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+.video-range-input::-moz-range-thumb {
+  border-radius: calc(14px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
+}
 </style>

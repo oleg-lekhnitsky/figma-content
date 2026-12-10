@@ -120,4 +120,13 @@ onMounted(() => requestAnimationFrame(() => requestAnimationFrame(() => searchIn
   .asset-board-option { min-height: var(--filter-sheet-row-height-mobile); font-size: var(--font-size-body); }
 }
 
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.asset-board-preview {
+  border-radius: max(0px, calc((var(--radius) * 1.5 - var(--filter-option-padding)) * var(--squircle-radius-compensation)));
+  corner-shape: squircle;
+}
+}
 </style>

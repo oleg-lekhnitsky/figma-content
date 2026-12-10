@@ -407,7 +407,7 @@ const hydrateDynamicBoardFilters = (board: BoardSummary | null | undefined) => {
   dynamicBoardFilters.dateFrom = filters?.dateFrom?.slice(0, 10) ?? ''
   dynamicBoardFilters.dateTo = filters?.dateTo?.slice(0, 10) ?? ''
 }
-const defaultBoardView: BoardViewSettings = { showText: true, radius: 'small', gap: 'default', columns: 'auto' }
+const defaultBoardView: BoardViewSettings = { showText: false, radius: 'large', gap: 'default', columns: 'auto' }
 const libraryViewStorageKey = 'content-library:view-settings'
 const libraryView = ref<BoardViewSettings>({ ...defaultBoardView })
 const viewToastMessage = ref('')
@@ -2977,5 +2977,63 @@ button {
   .figma-button:active {
     scale: 1
   }
+}
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.filters input,
+.filters select {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.preview {
+  border-radius: calc(8px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+  clip-path: none;
+}
+
+button {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.board-tabs button {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.board-tab-status {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.selected-board-title-input {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.board-create-button {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.mobile-search-form input {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.figma-button {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+@media (max-width:520px) {
+.mobile-header-more {
+  border-radius: 50%;
+  corner-shape: round;
+}
+}
 }
 </style>

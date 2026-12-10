@@ -59,7 +59,7 @@ const handleMenuKeydown = (event: KeyboardEvent) => {
 const handleMenuClick = (event: MouseEvent, close: (restoreFocus?: boolean) => void) => {
   const item = (event.target as HTMLElement).closest<HTMLElement>('[role^="menuitem"]')
   if (!item || item.matches(':disabled') || item.getAttribute('aria-disabled') === 'true' || item.dataset.menuClose === 'false') return
-  close(false)
+  close(true)
 }
 
 const handlePointerMove = (event: PointerEvent) => {
@@ -128,7 +128,7 @@ onBeforeUnmount(() => clearTimeout(typeaheadTimer))
   justify-content: flex-start;
   margin: 0;
   border-radius: var(--menu-radius);
-  padding: var(--menu-inset) var(--filter-option-padding);
+  padding: var(--menu-inset) var(--menu-item-padding-inline, var(--filter-option-padding));
   color: inherit;
   background: transparent;
   font-size: var(--font-size-control);
@@ -163,8 +163,22 @@ onBeforeUnmount(() => clearTimeout(typeaheadTimer))
   }
 
   .app-dropdown-menu-content :deep([role^='menuitem']) {
-    padding-inline: var(--space);
+    padding-inline: var(--menu-item-padding-inline, var(--space));
     font-size: var(--font-size-body);
   }
+}
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.app-dropdown-menu-content {
+  border-radius: calc(var(--popover-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.app-dropdown-menu-content :deep([role^='menuitem']) {
+  border-radius: calc(var(--menu-radius) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);
+}
 }
 </style>

@@ -805,4 +805,35 @@ ul {
     transition: none;
   }
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.share-dialog {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+  border-radius: calc(calc(var(--radius)*4) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.board-preview {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.action-menu summary {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.action-menu>div {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.action-menu :is(a, button) {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
 </style>

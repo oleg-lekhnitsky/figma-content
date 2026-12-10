@@ -191,4 +191,30 @@ const handleNativeClose = () => {
 @media (forced-colors: active) {
   .app-dialog, .app-dialog button { border: 1px solid CanvasText; }
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.app-dialog {
+  border-radius: calc(var(--filter-overlay-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.app-dialog-panel {
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+
+.app-dialog button {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+
+@media (max-width: 520px) {
+.app-dialog {
+  border-radius: calc(calc(var(--radius-mobile) * 2) * var(--squircle-radius-compensation)) calc(calc(var(--radius-mobile) * 2) * var(--squircle-radius-compensation)) 0 0;
+  corner-shape: squircle;
+}
+}
+}
 </style>

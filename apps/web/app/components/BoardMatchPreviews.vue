@@ -125,4 +125,18 @@ watch(() => [displayedAssets.value.length, hasMore.value], () => nextTick(reques
 .board-match-preview--placeholder {
   opacity: .45;
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.board-match-previews {
+  border-radius: calc(var(--board-match-preview-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.board-match-preview {
+  border-radius: calc(var(--board-match-preview-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
 </style>

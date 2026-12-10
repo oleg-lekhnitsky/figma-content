@@ -95,4 +95,17 @@ onBeforeUnmount(() => {
 @media(max-width:1280px){.asset-skeleton-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.asset-skeleton-grid.custom-view{grid-template-columns:repeat(clamp(1,calc(4 + var(--board-column-offset,0)),6),minmax(0,1fr))}}
 @media(max-width:900px){.asset-skeleton-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.asset-skeleton-grid.custom-view{grid-template-columns:repeat(clamp(1,calc(3 + var(--board-column-offset,0)),5),minmax(0,1fr))}}
 @media(max-width:520px){.asset-skeleton-grid{--board-default-gap:var(--masonry-mobile-column-gap);width:calc(100% + var(--masonry-mobile-inline-bleed)*2);margin-inline:calc(var(--masonry-mobile-inline-bleed)*-1);grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--masonry-mobile-column-gap);row-gap:var(--masonry-mobile-row-gap)}.asset-skeleton-grid.custom-view{grid-template-columns:repeat(clamp(1,calc(2 + var(--board-column-offset,0)),4),minmax(0,1fr));row-gap:0}.asset-skeleton-card{padding-bottom:0}.asset-skeleton-preview{border-radius:var(--board-radius,var(--radius-mobile))}}
+
+@supports (corner-shape: squircle) {
+  .asset-skeleton-preview {
+    border-radius: calc(var(--board-radius, var(--radius)) * var(--squircle-radius-compensation));
+    corner-shape: squircle;
+  }
+
+  @media (max-width: 520px) {
+    .asset-skeleton-preview {
+      border-radius: calc(var(--board-radius, var(--radius-mobile)) * var(--squircle-radius-compensation));
+    }
+  }
+}
 </style>

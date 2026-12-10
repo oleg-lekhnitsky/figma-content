@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Figma, Heart, MoreH, Search, X } from 'reicon-vue'
+import { Figma, Heart, MoreH, X } from 'reicon-vue'
 import { toTitleCase } from '~/utils/text'
 
 const props = withDefaults(defineProps<{ assetId: string; assetIds?: string[]; previewUrl?: string; previewUrls?: Record<string, string>; mimeTypes?: Record<string, string | null | undefined>; startWithBoardPicker?: boolean; boards?: Board[] }>(), { assetIds: () => [], previewUrl: '', previewUrls: () => ({}), mimeTypes: () => ({}), startWithBoardPicker: false, boards: undefined })
@@ -796,38 +796,42 @@ watch(() => props.assetId, id => {
 
         </aside>
       </main>
-      <section v-if="boardPickerOpen" class="board-picker" role="dialog" aria-modal="true"
+      <section v-if="boardPickerOpen" class="selection-panel selection-panel--filter-overlay board-picker" role="dialog" aria-modal="true"
         aria-labelledby="board-picker-title">
-        <header>
-          <h2 id="board-picker-title">Add to board</h2>
-        </header>
-        <label class="board-picker-search">
-          <Search :size="22" aria-hidden="true" /><span class="sr-only">Search boards</span><input ref="boardSearchInput" v-model="boardSearch"
-            type="search" placeholder="Search">
-        </label>
-        <div class="board-picker-list">
-          <button v-for="board in filteredEligibleBoards" :key="board.id" class="board-picker-option" type="button"
-            :disabled="Boolean(addingBoardId)" :aria-label="`Add asset to ${board.title}`"
-            @click="addToBoard(board.id)">
-            <span class="board-picker-preview" :class="{ 'is-empty': !board.previewAssets.length }">
-              <AssetMedia v-if="board.previewAssets[0]" :src="board.previewAssets[0].previewUrl"
-                :mime-type="board.previewAssets[0].mime_type" alt="" loading="lazy" /><span v-else aria-hidden="true" />
-            </span>
-            <span class="board-picker-info"><strong>{{ board.title }}</strong><span>{{ addingBoardId === board.id ?
-              'Adding…' :
-              `${board.itemCount} ${board.itemCount === 1 ? 'item' : 'items'}` }}</span></span>
-          </button>
-          <p v-if="availableBoardStatus === 'pending'" class="board-picker-empty">Loading boards…</p>
-          <p v-else-if="!filteredEligibleBoards.length" class="board-picker-empty">No boards found</p>
+        <div class="asset-filter-controls asset-filter-controls--expanded">
+          <button class="filter-sheet-handle" type="button" aria-label="Close board picker" @click="closeBoardPicker"><span aria-hidden="true" /></button>
+          <div class="filter-sheet-content">
+            <section class="filter-option-group">
+              <h2 id="board-picker-title" class="filter-overlay-title">Add to board</h2>
+              <label><span class="sr-only">Search boards</span><input ref="boardSearchInput" v-model="boardSearch"
+                class="panel-field" type="search" placeholder="Search boards"></label>
+            </section>
+            <section class="filter-option-group">
+              <div class="panel-choice-list board-picker-list">
+                <button v-for="board in filteredEligibleBoards" :key="board.id" class="board-picker-option" type="button"
+                  :disabled="Boolean(addingBoardId)" :aria-label="`Add asset to ${board.title}`"
+                  @click="addToBoard(board.id)">
+                  <span class="board-picker-preview" aria-hidden="true">
+                    <AssetMedia v-if="board.previewAssets[0]" :src="board.previewAssets[0].previewUrl"
+                      :mime-type="board.previewAssets[0].mime_type" alt="" loading="lazy" />
+                  </span>
+                  <span class="board-picker-info"><strong>{{ board.title }}</strong><span>{{ addingBoardId === board.id
+                    ? 'Adding…' : `${board.itemCount} ${board.itemCount === 1 ? 'item' : 'items'}` }}</span></span>
+                </button>
+              </div>
+              <p v-if="availableBoardStatus === 'pending'" class="filter-option-label" role="status">Loading boards…</p>
+              <p v-else-if="!filteredEligibleBoards.length" class="filter-option-label">{{ boardSearch.trim() ? 'No matching boards.' : 'No available boards. Create one to add this asset.' }}</p>
+              <p v-if="actionError" class="filter-option-label" role="alert">{{ actionError }}</p>
+            </section>
+          </div>
+          <AppPanelActions>
+            <button class="panel-primary-action" type="button" @click="boardCreator?.openCreate()">Create board</button>
+          </AppPanelActions>
         </div>
-        <footer class="board-picker-footer"><button class="button" type="button"
-            @click="boardCreator?.openCreate()">Create
-            board</button><button class="button-secondary board-picker-cancel" type="button"
-            aria-label="Close board picker" @click="closeBoardPicker">
-            <X :size="20" aria-hidden="true" />
-          </button>
-          <ShareCollection ref="boardCreator" hide-trigger @created="handleBoardCreated" />
-        </footer>
+        <button class="filter-panel-toggle is-expanded" type="button" aria-label="Close board picker" aria-expanded="true" @click="closeBoardPicker">
+          <X :size="20" aria-hidden="true" />
+        </button>
+        <ShareCollection ref="boardCreator" hide-trigger @created="handleBoardCreated" />
       </section>
       <AppStatusToast :message="actionMessage" />
     </dialog>
@@ -853,7 +857,6 @@ watch(() => props.assetId, id => {
   border: 0;
   color: var(--asset-overlay-fg);
   background: transparent;
-  display: grid;
   grid-template-rows: minmax(0, 1fr);
   overflow: visible;
   overscroll-behavior: contain;
@@ -861,6 +864,14 @@ watch(() => props.assetId, id => {
   transition-property: transform, opacity;
   transition-duration: .18s, .15s;
   transition-timing-function: cubic-bezier(.2, 0, 0, 1), ease-out
+}
+
+.asset-dialog[open] {
+  display: grid;
+}
+
+.asset-dialog:not([open]) {
+  display: none;
 }
 
 .asset-dialog:focus {
@@ -1098,6 +1109,9 @@ watch(() => props.assetId, id => {
 aside {
   min-width: 0;
   min-height: 0;
+  /* Let focus outlines extend beyond the aligned content inside the scroller. */
+  margin-left: calc(var(--space) / -2);
+  padding-left: calc(var(--space) / 2);
   padding-right: var(--space);
   padding-bottom: calc(var(--space)*2);
   overflow-x: hidden;
@@ -1262,109 +1276,20 @@ h1 {
   margin-bottom: var(--space)
 }
 
-.board-picker {
-  position: fixed;
+.asset-dialog > .board-picker {
+  position: absolute;
   z-index: 20;
   inset: 0;
-  box-sizing: border-box;
-  display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr) auto;
-  gap: var(--filter-overlay-group-gap);
-  padding: var(--filter-overlay-padding);
-  color: var(--color-fg);
-  background: var(--filter-overlay-backdrop-background);
-  -webkit-backdrop-filter: blur(var(--filter-overlay-blur));
-  backdrop-filter: blur(var(--filter-overlay-blur));
-  overflow: hidden
-}
-
-.board-picker header {
-  display: flex;
-  align-items: center;
-  justify-content: center
-}
-
-.board-picker h2 {
-  margin: 0;
-  font-size: var(--filter-title-size);
-  font-weight: 500;
-  letter-spacing: var(--letter-spacing-heading);
-  line-height: 1;
-  text-align: center;
-  white-space: nowrap
-}
-
-.board-picker-search,
-.board-picker-list,
-.board-picker-footer {
-  width: min(100%, var(--filter-overlay-width));
-  justify-self: center
-}
-
-.board-picker-search {
-  height: var(--filter-action-height);
-  min-height: var(--filter-action-height);
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: var(--filter-action-gap);
-  box-sizing: border-box;
-  margin: 0;
-  padding-inline: var(--filter-option-padding);
-  border-radius: calc(var(--radius) * 1.5);
-  background: var(--color-surface);
-  color: var(--color-muted);
-  font-size: var(--filter-action-font-size)
-}
-
-.board-picker-search input {
-  width: 100%;
   height: 100%;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--color-fg);
-  font: inherit
+  box-sizing: border-box;
 }
 
-.board-picker-search input::placeholder {
-  color: var(--color-muted)
-}
+.board-picker-list { min-width: 0; }
 
-.board-picker-search input:focus {
-  outline: 0
-}
-
-.board-picker-search input::-webkit-search-cancel-button {
-  appearance: none
-}
-
-.board-picker-list {
-  align-content: start;
-  overflow-y: auto;
-  overscroll-behavior: contain
-}
-
-.board-picker-option {
-  width: 100%;
-  min-height: var(--filter-overlay-row-height);
-  display: grid;
+.board-picker .board-picker-option {
   grid-template-columns: var(--filter-action-height) minmax(0, 1fr);
   align-items: center;
   gap: var(--filter-action-gap);
-  padding: var(--filter-option-padding);
-  color: var(--color-fg);
-  background: transparent;
-  font-size: var(--filter-option-font-size);
-  text-align: left;
-  border-radius: calc(var(--radius) * 1.5);
-}
-
-.board-picker-option:hover {
-  opacity: 1;
-  background: var(--color-surface)
 }
 
 .board-picker-preview {
@@ -1372,22 +1297,15 @@ h1 {
   height: var(--filter-action-height);
   display: block;
   overflow: hidden;
-  border-radius: calc(var(--radius) * 1.5);
-  background: var(--color-surface)
+  border-radius: max(0px, calc(var(--radius) * 1.5 - var(--filter-option-padding)));
+  background: var(--filter-overlay-nested-background);
 }
 
-.board-picker-preview :is(img, video) {
+.board-picker-preview :deep(:is(img, video)) {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover
-}
-
-.board-picker-preview.is-empty span {
-  display: block;
-  width: 100%;
-  height: 100%;
-  background: var(--color-surface)
+  object-fit: cover;
 }
 
 .board-picker-info {
@@ -1395,50 +1313,19 @@ h1 {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  gap: var(--filter-action-gap)
+  gap: var(--filter-action-gap);
 }
 
 .board-picker-info strong {
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap
+  white-space: nowrap;
+  font-weight: 500;
 }
 
-.board-picker-info>span {
+.board-picker-info > span {
   flex: 0 0 auto;
-  color: var(--color-muted)
-}
-
-.board-picker-empty {
-  color: var(--color-muted);
-  text-align: center
-}
-
-.board-picker-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: var(--filter-action-gap);
-  padding-top: var(--filter-overlay-group-gap);
-  background: transparent
-}
-
-.board-picker-footer>button {
-  min-height: var(--filter-action-height);
-  padding-inline: var(--filter-action-padding);
-  font-size: var(--filter-action-font-size)
-}
-
-.board-picker-footer>.board-picker-cancel {
-  width: var(--filter-action-height);
-  padding: 0
-}
-
-.board-picker-cancel svg {
-  width: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.1;
-  stroke-linecap: round
+  color: var(--filter-overlay-muted-color);
 }
 
 label {
@@ -1738,6 +1625,7 @@ li span {
     min-height: 100dvh;
     display: block;
     box-sizing: border-box;
+    margin-left: 0;
     padding: calc(env(safe-area-inset-top, 0px) + var(--space)*2) var(--space) max(calc(var(--space)*3), env(safe-area-inset-bottom));
     color: var(--asset-overlay-fg);
     background: transparent;
@@ -1750,13 +1638,6 @@ li span {
 
   h1 {
     font-size: clamp(2rem, 10vw, 3rem)
-  }
-
-  .board-picker {
-    --filter-action-height: var(--range-control-height-mobile);
-    --filter-option-font-size: var(--font-size-body);
-    --filter-action-font-size: var(--font-size-body);
-    padding: var(--filter-sheet-content-padding-mobile)
   }
 
   .board-picker-option {
@@ -1795,5 +1676,65 @@ li span {
   .asset-visual {
     transition-duration: .01ms
   }
+}
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.asset-visual {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+  clip-path: none;
+}
+
+.asset-visual :is(img, video) {
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+
+.skeleton-line {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.skeleton-actions span {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.asset-title-input {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.board-picker-preview {
+  border-radius: max(0px, calc((var(--radius) * 1.5 - var(--filter-option-padding)) * var(--squircle-radius-compensation)));
+  corner-shape: squircle;
+}
+
+.uploader-info img {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.meta-tags li {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+@media (max-width:760px) {
+.asset-visual {
+  border-radius: 0;
+  corner-shape: round;
+}
+.asset-visual :is(img, video) {
+  border-radius: calc(var(--radius-mobile) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+.pull-handle::before {
+  border-radius: 999px;
+  corner-shape: round;
+}
+}
 }
 </style>

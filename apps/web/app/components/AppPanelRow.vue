@@ -98,4 +98,13 @@ withDefaults(defineProps<{
   .app-panel-row-actions { width: 100%; }
   .app-panel-row-actions :deep(.panel-secondary-action:not(.panel-icon-action)) { flex: 1 1 auto; }
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.app-panel-row {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
 </style>

@@ -459,7 +459,7 @@ const deleteWorkspace = async () => {
                 :disabled="renameWorkspaceBusy"
               />
             </form>
-            <p v-if="renameWorkspaceMessage" class="workspace-management-message" role="status" aria-live="polite">{{ renameWorkspaceMessage }}</p>
+            <p v-if="renameWorkspaceMessage" class="workspace-management-message filter-option-label" role="status" aria-live="polite">{{ renameWorkspaceMessage }}</p>
           </section>
 
           <section v-if="current?.role === 'admin'" class="filter-option-group workspace-management-section">
@@ -489,7 +489,7 @@ const deleteWorkspace = async () => {
             </div>
             <div v-if="invitationsLoading || invitations.length" class="workspace-invitations">
               <h3>Active invitations</h3>
-              <p v-if="invitationsLoading && !invitations.length" class="workspace-management-message">Loading invitations…</p>
+              <p v-if="invitationsLoading && !invitations.length" class="workspace-management-message filter-option-label" role="status">Loading invitations…</p>
               <AppPanelRow
                 v-for="invitation in invitations"
                 :key="invitation.id"
@@ -502,13 +502,13 @@ const deleteWorkspace = async () => {
                 </template>
               </AppPanelRow>
             </div>
-            <p v-if="managementMessage" class="workspace-management-message" role="status" aria-live="polite">{{ managementMessage }}</p>
+            <p v-if="managementMessage" class="workspace-management-message filter-option-label" role="status" aria-live="polite">{{ managementMessage }}</p>
           </section>
 
           <section v-if="current?.role === 'admin'" class="filter-option-group workspace-members-section">
             <h2 class="filter-overlay-title">People in {{ current.name }} workspace</h2>
-            <p v-if="membersLoading && !members.length" class="workspace-management-message">Loading people…</p>
-            <p v-if="membersMessage" class="workspace-management-message" role="status" aria-live="polite">{{ membersMessage }}</p>
+            <p v-if="membersLoading && !members.length" class="workspace-management-message filter-option-label" role="status">Loading people…</p>
+            <p v-if="membersMessage" class="workspace-management-message filter-option-label" role="status" aria-live="polite">{{ membersMessage }}</p>
             <div v-if="members.length" class="workspace-member-list">
               <AppPersonRow
                 v-for="member in members"
@@ -539,7 +539,7 @@ const deleteWorkspace = async () => {
             <button class="panel-secondary-action panel-compact-action" type="button" :disabled="workspaces.length <= 1" @click="deleteWorkspaceDialogOpen = true">
               Delete workspace
             </button>
-            <p v-if="workspaces.length <= 1" class="workspace-management-message">Create another workspace before deleting this one.</p>
+            <p v-if="workspaces.length <= 1" class="workspace-management-message filter-option-label">Create another workspace before deleting this one.</p>
           </section>
         </div>
       </div>
@@ -781,4 +781,40 @@ const deleteWorkspace = async () => {
   .workspace-panel { min-width: 0; }
 }
 
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.workspace-avatar-trigger {
+  border-radius: calc(calc(var(--radius) * .85) * var(--squircle-radius-compensation)) calc(calc(var(--identity-avatar-size, 36px) / 2) * var(--squircle-radius-compensation)) calc(calc(var(--identity-avatar-size, 36px) / 2) * var(--squircle-radius-compensation)) calc(calc(var(--radius) * .85) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.workspace-avatar,
+.workspace-contributor,
+.workspace-more {
+  border-radius: calc(calc(var(--radius) * .85) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.workspace-avatar {
+  border-radius: 50%;
+  corner-shape: var(--control-corner-shape);
+}
+
+.workspace-contributor {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.workspace-preview {
+  border-radius: calc(calc(var(--panel-choice-radius) - var(--filter-option-gap)) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.workspace-member-list :deep(.app-person-row) {
+  border-radius: 0;
+  corner-shape: round;
+}
+}
 </style>

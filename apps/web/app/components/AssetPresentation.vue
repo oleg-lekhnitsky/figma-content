@@ -237,4 +237,11 @@ watch(() => props.assets.map(asset => asset.id).join(','), () => {
     transition: none
   }
 }
+
+@supports (corner-shape: squircle) {
+  .presentation-preview {
+    border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+    corner-shape: squircle;
+  }
+}
 </style>

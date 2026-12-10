@@ -413,29 +413,6 @@ const showAllAssets = () => {
   color: var(--filter-overlay-panel-color)
 }
 
-.video-composer-heading {
-  grid-column: 1/-1;
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: var(--space)
-}
-
-.video-composer-heading p,
-.video-composer-heading h2 {
-  margin: 0
-}
-
-.video-composer-heading>p {
-  max-width: 44ch;
-  opacity: .68
-}
-
-.video-composer-heading>div>p {
-  font-size: var(--font-size-label);
-  opacity: .62
-}
-
 .video-composer-center {
   grid-column: 3;
   grid-row: 1;
@@ -785,7 +762,7 @@ const showAllAssets = () => {
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  padding: calc(var(--space)*.625) calc(var(--space)*.75);
+  padding: var(--filter-option-padding);
 }
 
 :deep(.video-template-folder h3) {
@@ -1523,13 +1500,6 @@ const showAllAssets = () => {
     overscroll-behavior-y: none;
   }
 
-  :deep(.video-template-list > .video-template-folder) {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  padding: calc(var(--space)*1.5) calc(var(--space)*1.5);
-}
-
   .board-video-composer {
     --video-mobile-sheet-height: min(48dvh, 32rem);
     --video-input-gap-mobile: calc(var(--space) / .5);
@@ -2108,5 +2078,221 @@ const showAllAssets = () => {
     max-height: calc(var(--range-control-height-mobile) - 8px) !important;
     padding-block: 0 !important
   }
+}
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.board-video-composer {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.video-assets-panel li {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.video-asset-thumbnail {
+  border-radius: calc(calc(var(--radius)/3) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.video-asset-handle,
+.video-asset-visibility {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.video-assets-show-all {
+  border-radius: calc(calc(var(--radius)*1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+:deep(.video-panel) {
+  border-radius: calc(var(--video-panel-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-template-list>button) {
+  border-radius: calc(var(--video-preset-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-template-thumb) {
+  border-radius: max(0px, calc((var(--video-preset-radius) - var(--video-preset-padding) - var(--video-preset-border)) * var(--squircle-radius-compensation)));
+  corner-shape: squircle;
+}
+
+:deep(.video-choice-row:not(:has(button:nth-child(6)))) {
+  border-radius: calc(calc(var(--radius)*1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+:deep(.video-choice-row:not(:has(button:nth-child(6))) button) {
+  border-radius: calc(calc(var(--radius)*1.5 - 4px) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+.video-composer-right > :deep(.video-inspector:first-child)::before {
+  border-radius: inherit;
+  corner-shape: inherit;
+}
+
+:deep(.video-hex-color-field) {
+  border-radius: calc(calc(var(--radius)*1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+:deep(.video-hex-color-swatch) {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+:deep(.video-hex-palette) {
+  border-radius: calc(var(--popover-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-color-picker-toolbar button) {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+
+:deep(.video-color-spectrum) {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-color-spectrum-handle) {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+:deep(.video-color-hue input[type=range]) {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+:deep(.video-color-hue input[type=range]::-webkit-slider-thumb) {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+:deep(.video-color-hue input[type=range]::-moz-range-thumb) {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+:deep(.video-inspector label:has(> .video-range-input) output) {
+  border-radius: calc(6px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-stage) {
+  border-radius: calc(var(--video-panel-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-canvas-wrap) {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-safe-area) {
+  border-radius: calc(calc(var(--radius)/3) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-timeline) {
+  border-radius: calc(var(--video-panel-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-timeline-play) {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+:deep(.video-timeline-playhead) {
+  border-radius: calc(1px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-timeline-playhead::before) {
+  border-radius: calc(2px * var(--squircle-radius-compensation)) calc(2px * var(--squircle-radius-compensation)) calc(4px * var(--squircle-radius-compensation)) calc(4px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-timeline input) {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+:deep(.video-timeline input::-webkit-slider-runnable-track) {
+  border-radius: calc(3px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-timeline input::-webkit-slider-thumb) {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+:deep(.video-timeline input::-moz-range-track) {
+  border-radius: calc(3px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+:deep(.video-timeline input::-moz-range-thumb) {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+@media (max-width:1180px) {
+.board-video-composer {
+  border-radius: calc(var(--radius-mobile) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+.video-mobile-toolbar {
+  border-radius: calc(calc(var(--radius)*1.5) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+.video-mobile-toolbar button {
+  border-radius: calc(calc(var(--radius)*1.5 - 4px) * var(--squircle-radius-compensation));
+  corner-shape: var(--control-corner-shape);}
+.video-mobile-backdrop {
+  border-radius: 0;
+  corner-shape: round;
+}
+.board-video-composer > :deep(.video-mobile-panel.is-mobile-open),
+  .video-composer-right > :deep(.video-mobile-panel.is-mobile-open),
+  .video-composer-right > .video-mobile-panel.is-mobile-open {
+  border-radius: calc(calc(var(--radius-mobile)*2) * var(--squircle-radius-compensation)) calc(calc(var(--radius-mobile)*2) * var(--squircle-radius-compensation)) 0 0;
+  corner-shape: squircle;
+}
+.video-mobile-sheet-handle > span {
+  border-radius: var(--filter-pill-radius);
+  corner-shape: round;
+}
+:deep(.video-timeline) {
+  border-radius: calc(var(--radius-mobile) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+:deep(.video-stage-play) {
+  border-radius: 50%;
+  corner-shape: round;
+}
+:deep(.video-canvas-wrap) {
+  border-radius: calc(var(--radius-mobile) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+.video-assets-panel li {
+  border-radius: calc(calc(var(--radius)*1.5) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+.video-asset-thumbnail {
+  border-radius: calc(calc(var(--radius)/2) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+.video-asset-mobile-order button {
+  border-radius: 50%;
+  corner-shape: round;
+}
+}
 }
 </style>

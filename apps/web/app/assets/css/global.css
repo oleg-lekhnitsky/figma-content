@@ -32,6 +32,10 @@
   --material-tinted-blur: 1.5rem;
   --material-tinted-saturation: 115%;
   --radius: 16px;
+  /* Optical compensation for superellipse corners, shared by every surface. */
+  --squircle-radius-compensation: 2;
+  /* Softer corners for short controls, whose radii quickly reach the size limit. */
+  --control-corner-shape: superellipse(1.25);
   --radius-mobile: calc(var(--radius) * 1.375);
   --control-height: 44px;
   --button-padding-inline: 1.25rem;
@@ -622,4 +626,46 @@ textarea {
     outline: 2px solid CanvasText;
     outline-offset: 2px;
   }
+}
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.segmented-control-has-pill::before {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+button,
+.button {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.button-secondary.button-secondary:not(.button-icon) {
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.button-plain.button-plain {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+input,
+select,
+textarea {
+  border-radius: 0;
+  corner-shape: round;
+}
+
+.admin-shell > .toolbar .close {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.app-popover-content {
+  border-radius: calc(var(--popover-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
 }

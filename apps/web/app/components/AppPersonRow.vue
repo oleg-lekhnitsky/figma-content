@@ -230,4 +230,23 @@ const emit = defineEmits<{
   .app-person-role,
   .app-person-static-role { width: auto; flex: 1 1 auto; }
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.app-person-row {
+  border-radius: calc(calc(var(--radius) * 1) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.app-person-avatar {
+  border-radius: 50%;
+  corner-shape: round;
+}
+
+.app-person-badge {
+  border-radius: 999px;
+  corner-shape: round;
+}
+}
 </style>

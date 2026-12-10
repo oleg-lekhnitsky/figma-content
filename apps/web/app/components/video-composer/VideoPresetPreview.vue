@@ -476,4 +476,45 @@ onBeforeUnmount(() => visibilityObserver?.disconnect())
     opacity: 1
   }
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.video-preset-preview {
+  border-radius: calc(calc(var(--radius)/3) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.is-carousel .video-preset-preview-track i {
+  border-radius: calc(3px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.is-carousel-3d .video-preset-preview-track i {
+  border-radius: calc(3px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.is-scale .video-preset-preview-track i,
+.is-flicker .video-preset-preview-track i {
+  border-radius: calc(3px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.is-carousel .video-preset-preview-track img {
+  border-radius: calc(3px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.is-carousel-3d .video-preset-preview-track img {
+  border-radius: calc(3px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.is-scale .video-preset-preview-track img,
+.is-flicker .video-preset-preview-track img {
+  border-radius: calc(3px * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
 </style>

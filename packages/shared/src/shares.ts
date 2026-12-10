@@ -6,8 +6,8 @@ export const boardPurposeSchema = z.enum(['showcase', 'review', 'portfolio', 'ca
 export const boardLayoutSchema = z.enum(['masonry', 'column', 'presentation', 'grid'])
 export const boardAssetScopeSchema = z.enum(['approved', 'all'])
 export const boardViewSettingsSchema = z.object({
-  showText: z.boolean().default(true),
-  radius: z.enum(['none', 'small', 'default', 'large']).default('default'),
+  showText: z.boolean().default(false),
+  radius: z.enum(['none', 'small', 'default', 'large']).default('large'),
   gap: z.enum(['none', 'tight', 'default', 'wide']).default('default'),
   columns: z.union([z.enum(['auto', 'even-fewer', 'fewer', 'more', 'even-more']), z.number().int().min(2).max(8)]).default('auto')
 })

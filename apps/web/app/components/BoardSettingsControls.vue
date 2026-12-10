@@ -471,6 +471,7 @@ onBeforeUnmount(() => {
 
 .board-member-list {
   display: grid;
+  gap: var(--space);
   overflow: hidden;
 }
 

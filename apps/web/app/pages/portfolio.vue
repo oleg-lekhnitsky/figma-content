@@ -108,8 +108,8 @@ const activePortfolio = computed(() => (
   ?? null
 ))
 const activePortfolioViewSettings = computed<BoardViewSettings>(() => ({
-  showText: true,
-  radius: 'default',
+  showText: false,
+  radius: 'large',
   gap: 'default',
   columns: 'auto',
   ...(activePortfolio.value?.view_settings ?? {})
@@ -682,4 +682,19 @@ const deleteActiveVersion = async () => {
   padding-inline: var(--filter-option-padding);
 }
 
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.portfolio-board-option-preview {
+  border-radius: max(0px, calc((var(--radius) * 1.5 - var(--filter-option-padding)) * var(--squircle-radius-compensation)));
+  corner-shape: squircle;
+}
+
+.portfolio-case-title,
+.portfolio-case-description {
+  border-radius: calc(calc(var(--radius) * .75) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
 </style>

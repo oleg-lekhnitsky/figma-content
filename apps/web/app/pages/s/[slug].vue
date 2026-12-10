@@ -44,4 +44,13 @@ useHead(() => ({ title: collection.value?.title ?? 'Shared collection' }))
 .portfolio-case-heading h2{grid-column:1 / 3}
 .portfolio-case-heading p{grid-column:3 / 5;margin:0;color:var(--color-muted)}
 @media(max-width:560px){.portfolio-case-heading{grid-template-columns:1fr}.portfolio-case-heading h2,.portfolio-case-heading p{grid-column:1}}
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.preview-notice {
+  border-radius: calc(var(--radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
 </style>

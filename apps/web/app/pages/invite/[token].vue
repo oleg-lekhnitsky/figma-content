@@ -251,4 +251,31 @@ form { display: grid; gap: var(--space); }
   .auth-submit.auth-submit,
   .auth-secondary.auth-secondary { border: 1px solid CanvasText; }
 }
+
+
+/* Preserve the rounded fallback; compensate squircle corners optically. */
+@supports (corner-shape: squircle) {
+.auth-panel {
+  border-radius: calc(var(--filter-overlay-radius) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.auth-field input {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+.auth-submit.auth-submit,
+.auth-secondary.auth-secondary {
+  border-radius: calc(calc(var(--radius) * 1.5) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+
+@media (max-width: 520px) {
+.auth-panel {
+  border-radius: calc(var(--radius-mobile) * var(--squircle-radius-compensation));
+  corner-shape: squircle;
+}
+}
+}
 </style>

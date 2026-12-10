@@ -65,8 +65,9 @@ const selectedOption = computed(() => props.options.find(option => option.value 
 .app-role-picker-trigger { width: 100%; }
 
 .app-role-picker-option {
-  min-height: auto;
-  padding: var(--filter-option-padding);
+  --menu-row-height: auto;
+  --menu-inset: var(--filter-option-padding);
+  --menu-item-padding-inline: calc(var(--filter-option-padding) * 1.5);
 }
 
 .app-role-picker-option.is-separated {
@@ -76,8 +77,11 @@ const selectedOption = computed(() => props.options.find(option => option.value 
 
 .app-role-picker-copy {
   min-width: 0;
+  width: 100%;
   display: grid;
   gap: calc(var(--filter-option-gap) / 2);
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .app-role-picker-copy strong {

@@ -8,10 +8,9 @@ const emit = defineEmits<{ ready: [] }>()
 const canvas = ref<HTMLCanvasElement>()
 const assetRef = computed(() => props.assets)
 const previewTitle = ref('Preset preview')
-const { settings, setCanvas, seek } = useVideoComposer(assetRef, previewTitle, props.template.id, { maxPreviewDimension:360, transparentBackground:props.transparentBackground === true })
+const { settings, setCanvas, seek, togglePlayback } = useVideoComposer(assetRef, previewTitle, props.template.id, { maxPreviewDimension:360, transparentBackground:props.transparentBackground === true,reactive:false,autoplay:false })
 
 onMounted(async() => {
-  if (props.template.preset) Object.assign(settings.value, props.template.preset)
   settings.value.format = 'portrait-3-4'
   Object.assign(settings.value, defaultVideoBackground)
   if (canvas.value) setCanvas(canvas.value)
@@ -22,6 +21,7 @@ onMounted(async() => {
   )) : .001
   await seek(startTime)
   emit('ready')
+  togglePlayback()
 })
 </script>
 

@@ -70,8 +70,14 @@ const position = () => {
 }
 
 const close = (restoreFocus = false) => {
+  const closingPanel = panel.value
   emit('update:open', false)
-  if (restoreFocus) nextTick(() => trigger()?.focus({ preventScroll: true }))
+  if (restoreFocus) nextTick(() => {
+    const active = document.activeElement
+    // A menu action may have moved focus into a dialog before the panel closes.
+    if (active && active !== document.body && active !== document.documentElement && !closingPanel?.contains(active)) return
+    trigger()?.focus({ preventScroll: true })
+  })
 }
 
 const toggle = () => emit('update:open', !props.open)
